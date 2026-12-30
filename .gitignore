@@ -1,0 +1,37 @@
+# Dependencies
+node_modules/
+
+# Build output and logs
+dist/
+coverage/
+*.log
+npm-debug.log*
+
+# Environment files and secrets
+.env
+.env.*
+*.pem
+*.key
+secrets.json
+keystore.properties
+
+# Signing material / keystores
+*.jks
+*.keystore
+*.p12
+*.pfx
+
+# Android / Gradle generated files
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+*.apk
+*.aab
+
+# Editors and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
