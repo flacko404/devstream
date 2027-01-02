@@ -28,6 +28,9 @@ major version). There is no frontend framework. The app package is
 5. **Run `npm test` after changes.** Every change must be followed by `npm test` and
    all tests must pass. After changing web assets or Capacitor config, also run
    `npx cap sync android`.
+6. **Never push to `main` without approval.** Do not push to `main` (or force-push
+   or rewrite shared history) until the user has explicitly approved it. Work on a
+   branch and wait for approval before pushing.
 
 ## Project layout
 

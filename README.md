@@ -30,8 +30,17 @@ Capacitor 8 and no frontend framework.
 - **Temporary article cache** — the `articles` store holds at most 200 entries and
   evicts least-recently-used entries; protected stores are never touched.
 - **Content Security Policy** updated per SPEC.md 8.3: `connect-src` allows
-  `https://dev.to`; `img-src` allows `https://media2.dev.to`, `https://dev.to`,
-  `blob:` and `data:`; scripts and styles remain self-hosted only.
+  `https://dev.to` and the exact image hosts (`https://media2.dev.to`) needed to test
+  image downloads with `fetch`; `img-src` allows `https://media2.dev.to`,
+  `https://dev.to`, `blob:` and `'self'` (no `data:`); scripts and styles remain
+  self-hosted only.
+- **Temporary diagnostics** — the Settings screen has a diagnostics card that tests an
+  API call, image downloads as a Blob with WebView `fetch` and `CapacitorHttp`,
+  redirect handling, and offline behaviour, with copyable results. It is for the
+  Phase 2 real-device test and will be removed afterwards.
+- **Theme persistence** — the chosen theme is stored in the IndexedDB `settings` store
+  (`key: 'theme'`); `localStorage` only keeps a pre-paint mirror so `theme-boot.js` can
+  avoid a flash while IndexedDB opens.
 - **Earlier foundation retained** — five-tab app shell, Android back-button priority
   (overlay → previous screen → Home → minimize), light/dark themes, and Android backup
   exclusion (`allowBackup="false"`, data-extraction rules).
@@ -83,13 +92,13 @@ cd android
 │       ├── navigation.js           # Screen navigator with history stack
 │       ├── overlays.js             # Dialog/overlay stack
 │       ├── back.js                 # Back-button priority logic
-│       ├── theme.js                # Theme manager (persisted choice)
+│       ├── theme.js                # Theme manager (IndexedDB settings persistence)
 │       ├── storage.js              # Safe localStorage wrapper
-│       ├── theme-boot.js           # Applies saved theme before first paint
+│       ├── theme-boot.js           # Applies the pre-paint theme mirror
 │       ├── topics.js               # Initial Explore topics and tag slugs
 │       ├── api/                    # HTTP queue/retries and DEV.to provider
-│       ├── data/                   # Article model, IndexedDB schema, article cache
-│       ├── services/               # Feed, search and pagination controllers
+│       ├── data/                   # Article model, IndexedDB schema, cache, settings
+│       ├── services/               # Feed, search, pagination and diagnostics
 │       └── ui/                     # DOM rendering and formatting helpers
 ├── tests/                          # Unit tests (node --test)
 ├── android/                        # Capacitor Android project
@@ -116,9 +125,11 @@ cd android
 - **Content Security Policy:** allows only the exact hosts confirmed in real API
   payloads (`https://dev.to` for API connections; `https://media2.dev.to` and
   `https://dev.to` for images) and keeps `'unsafe-inline'`/`'unsafe-eval'` out.
-- **Theme choice** is stored under the `devstream.theme` key in `localStorage` and
-  applied via `data-theme="light|dark"` on `<html>`. `theme-boot.js` applies it before
-  first paint to avoid a flash of the wrong theme.
+- **Theme choice** is stored in the IndexedDB `settings` store as the record
+  `{ key: 'theme', value: 'light' | 'dark' }` and applied via
+  `data-theme="light|dark"` on `<html>`. The same value is mirrored in `localStorage`
+  under `devstream.theme` only so `theme-boot.js` can apply it before first paint
+  without waiting for IndexedDB; the settings store is authoritative on startup.
 - **No bundler.** `www/` is served as-is; Capacitor plugins are accessed at runtime
   through `window.Capacitor.Plugins`.
 - **Security.** Inline scripts and inline styles are not allowed by the CSP; keep all

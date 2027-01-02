@@ -661,6 +661,35 @@ button {
   margin-top: 10px;
 }
 
+.diagnostic-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.diagnostic-status {
+  margin-top: 8px;
+  min-height: 1.25em;
+  font-size: 0.8125rem;
+}
+
+.diagnostic-output {
+  width: 100%;
+  min-height: 220px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  overflow: auto;
+  resize: vertical;
+}
+
 .detail-list > div {
   display: flex;
   justify-content: space-between;

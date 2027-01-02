@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://media2.dev.to https://dev.to; font-src 'self'; connect-src 'self' https://dev.to; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: https://media2.dev.to https://dev.to; font-src 'self'; connect-src 'self' https://dev.to https://media2.dev.to; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>DevStream</title>
   <link rel="stylesheet" href="css/app.css">
@@ -117,6 +117,18 @@
             <button class="segment" type="button" data-theme-option="light" aria-pressed="false">Light</button>
             <button class="segment" type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
           </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Diagnostics <span class="badge">Temporary</span></h3>
+          <p class="muted">Tests API calls, image downloads with fetch and CapacitorHttp, redirect handling and offline behaviour. Copy the results to share them.</p>
+          <div class="diagnostic-actions">
+            <button id="diagnostics-run" class="button button-small" type="button">Run diagnostics</button>
+            <button id="diagnostics-copy" class="button button-secondary button-small" type="button" disabled>Copy results</button>
+          </div>
+          <p id="diagnostics-status" class="muted diagnostic-status" role="status" aria-live="polite"></p>
+          <label class="visually-hidden" for="diagnostics-output">Diagnostics results</label>
+          <textarea id="diagnostics-output" class="diagnostic-output" readonly rows="12" placeholder="Run diagnostics to see results."></textarea>
         </div>
 
         <div class="card">

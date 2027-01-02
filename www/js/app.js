@@ -5,10 +5,12 @@ import { createOverlayManager } from './overlays.js';
 import { handleBack, BACK_ACTIONS } from './back.js';
 import { openDatabase, DatabaseVersionError } from './data/db.js';
 import { createArticleCache } from './data/article-cache.js';
+import { createSettingsStore } from './data/settings.js';
 import { createHttpClient } from './api/http.js';
 import { createDevtoClient } from './api/devto.js';
 import { createFeedController } from './services/feed.js';
 import { createSearchSession } from './services/search.js';
+import { runDiagnostics } from './services/diagnostics.js';
 import { TOPICS, findTopic } from './topics.js';
 import {
   renderArticleList,
@@ -26,6 +28,16 @@ function getNativeApp() {
   try {
     return window.Capacitor && window.Capacitor.Plugins
       ? window.Capacitor.Plugins.App || null
+      : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+function getCapacitorHttp() {
+  try {
+    return window.Capacitor && window.Capacitor.Plugins
+      ? window.Capacitor.Plugins.CapacitorHttp || null
       : null;
   } catch (error) {
     return null;
@@ -120,6 +132,11 @@ const searchSubmit = document.getElementById('search-submit');
 const searchNote = document.getElementById('search-note');
 const searchResults = document.getElementById('search-results');
 const searchFooter = document.getElementById('search-footer');
+
+const diagnosticsRun = document.getElementById('diagnostics-run');
+const diagnosticsCopy = document.getElementById('diagnostics-copy');
+const diagnosticsStatus = document.getElementById('diagnostics-status');
+const diagnosticsOutput = document.getElementById('diagnostics-output');
 
 /* ----------------------------------------------------------- App state */
 
@@ -451,6 +468,72 @@ if (bannerRetry) {
   });
 }
 
+/* ---------------------------------------------------------- Diagnostics */
+
+let diagnosticsRunning = false;
+
+if (diagnosticsRun) {
+  diagnosticsRun.addEventListener('click', async () => {
+    if (diagnosticsRunning) return;
+    diagnosticsRunning = true;
+    diagnosticsRun.disabled = true;
+    if (diagnosticsCopy) diagnosticsCopy.disabled = true;
+    if (diagnosticsStatus) diagnosticsStatus.textContent = 'Running diagnostics…';
+    try {
+      const result = await runDiagnostics({
+        fetchFn: (url, init) => window.fetch(url, init),
+        capacitorHttp: getCapacitorHttp(),
+        isOnline: isNetworkOnline,
+      });
+      const text = JSON.stringify(result, null, 2);
+      if (diagnosticsOutput) diagnosticsOutput.value = text;
+      if (diagnosticsStatus) {
+        diagnosticsStatus.textContent = 'Diagnostics complete. Copy the results below to share them.';
+      }
+      if (diagnosticsCopy) diagnosticsCopy.disabled = !text;
+    } catch (error) {
+      const message = error && error.message ? error.message : String(error);
+      if (diagnosticsOutput) diagnosticsOutput.value = `Diagnostics failed: ${message}`;
+      if (diagnosticsStatus) diagnosticsStatus.textContent = 'Diagnostics failed to run.';
+      if (diagnosticsCopy) diagnosticsCopy.disabled = false;
+    } finally {
+      diagnosticsRunning = false;
+      diagnosticsRun.disabled = false;
+    }
+  });
+}
+
+if (diagnosticsCopy) {
+  diagnosticsCopy.addEventListener('click', async () => {
+    const text = diagnosticsOutput ? diagnosticsOutput.value : '';
+    if (!text) return;
+    let copied = false;
+    try {
+      if (window.navigator && window.navigator.clipboard && typeof window.navigator.clipboard.writeText === 'function') {
+        await window.navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch (error) {
+      copied = false;
+    }
+    if (!copied && diagnosticsOutput) {
+      try {
+        diagnosticsOutput.focus();
+        diagnosticsOutput.select();
+        diagnosticsOutput.setSelectionRange(0, text.length);
+        copied = typeof document.execCommand === 'function' && document.execCommand('copy');
+      } catch (error) {
+        copied = false;
+      }
+    }
+    if (diagnosticsStatus) {
+      diagnosticsStatus.textContent = copied
+        ? 'Results copied to clipboard.'
+        : 'Select the results text and copy it manually.';
+    }
+  });
+}
+
 /* ----------------------------------------------------------- Interactions */
 
 homeTabs.forEach((button) => {
@@ -706,15 +789,20 @@ function setupFeedsAndSearch() {
 }
 
 async function initData() {
+  let db = null;
   try {
-    const db = await openDatabase();
-    cache = createArticleCache(db);
+    db = await openDatabase();
   } catch (error) {
     if (error instanceof DatabaseVersionError) {
       overlays.open('db-version');
     } else if (typeof console !== 'undefined' && typeof console.warn === 'function') {
       console.warn('DevStream cache unavailable:', error);
     }
+  }
+  if (db) {
+    theme.attachSettings(createSettingsStore(db));
+    await theme.hydrate();
+    cache = createArticleCache(db);
   }
   setupFeedsAndSearch();
 }
@@ -731,4 +819,5 @@ window.devstream = {
   overlays,
   theme,
   back: onBackButton,
+  runDiagnostics,
 };
