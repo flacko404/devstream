@@ -36,7 +36,7 @@ test('back closes an open dialog before anything else', () => {
   assert.equal(app.pressBack(), BACK_ACTIONS.CLOSE_OVERLAY);
   assert.equal(app.overlays.hasOpen(), false);
   assert.equal(app.navigator.getScreen(), 'settings');
-  assert.deepEqual(app.navigator.getHistory(), ['home', 'explore']);
+  assert.deepEqual(app.navigator.getHistory().map((r) => r.screen), ['home', 'explore']);
   assert.equal(app.minimizedCount(), 0);
 });
 
@@ -59,7 +59,7 @@ test('back goes to the previous screen when history exists', () => {
 
   assert.equal(app.pressBack(), BACK_ACTIONS.GO_BACK);
   assert.equal(app.navigator.getScreen(), 'explore');
-  assert.deepEqual(app.navigator.getHistory(), ['home']);
+  assert.deepEqual(app.navigator.getHistory().map((r) => r.screen), ['home']);
   assert.equal(app.minimizedCount(), 0);
 });
 
@@ -122,6 +122,23 @@ test('handleBack works without a minimize callback', () => {
   assert.equal(handleBack({ overlays, navigator }), BACK_ACTIONS.MINIMIZE);
 });
 
+test('back from a topic: overlay first, then topic route, then Explore, then Home', () => {
+  const app = setup();
+  app.navigator.navigate('explore');
+  app.navigator.navigate('topic', { slug: 'javascript', title: 'JavaScript' });
+  app.overlays.open('about');
+
+  assert.equal(app.pressBack(), BACK_ACTIONS.CLOSE_OVERLAY);
+  assert.equal(app.navigator.getScreen(), 'topic');
+
+  assert.equal(app.pressBack(), BACK_ACTIONS.GO_BACK);
+  assert.equal(app.navigator.getScreen(), 'explore');
+  assert.equal(app.pressBack(), BACK_ACTIONS.GO_BACK);
+  assert.equal(app.navigator.getScreen(), 'home');
+  assert.equal(app.pressBack(), BACK_ACTIONS.MINIMIZE);
+  assert.equal(app.minimizedCount(), 1);
+});
+
 test('full back-button sequence follows the documented priority order', () => {
   const app = setup();
   const trace = [];
@@ -133,8 +150,8 @@ test('full back-button sequence follows the documented priority order', () => {
 
   trace.push([app.pressBack(), app.navigator.getScreen(), app.overlays.getOpen().join(',')]);
   trace.push([app.pressBack(), app.navigator.getScreen(), app.overlays.getOpen().join(',')]);
-  trace.push([app.pressBack(), app.navigator.getScreen(), app.navigator.getHistory().join(',')]);
-  trace.push([app.pressBack(), app.navigator.getScreen(), app.navigator.getHistory().join(',')]);
+  trace.push([app.pressBack(), app.navigator.getScreen(), app.navigator.getHistory().map((r) => r.screen).join(',')]);
+  trace.push([app.pressBack(), app.navigator.getScreen(), app.navigator.getHistory().map((r) => r.screen).join(',')]);
   trace.push([app.pressBack(), app.navigator.getScreen(), app.minimizedCount()]);
 
   assert.deepEqual(trace, [

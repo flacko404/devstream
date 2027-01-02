@@ -1,11 +1,35 @@
-export const SCREENS = ['home', 'explore', 'search', 'bookmarks', 'settings'];
+export const TAB_SCREENS = ['home', 'explore', 'search', 'bookmarks', 'settings'];
 export const HOME_SCREEN = 'home';
+export const TOPIC_SCREEN = 'topic';
+export const SCREENS = [...TAB_SCREENS, TOPIC_SCREEN];
+
+function cloneParams(params) {
+  if (!params || typeof params !== 'object') {
+    return {};
+  }
+  return { ...params };
+}
+
+function sameParams(a, b) {
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) {
+    return false;
+  }
+  return aKeys.every((key) => Object.prototype.hasOwnProperty.call(b, key) && a[key] === b[key]);
+}
 
 /**
  * In-memory screen navigator with a back stack.
- * navigate() pushes the current screen onto history; back() pops it.
+ * Each route is { screen, params }. navigate() pushes the current route onto
+ * history; back() pops it. The Home tab is the root of the stack.
  */
-export function createNavigator({ screens = SCREENS, home = HOME_SCREEN, initial = home } = {}) {
+export function createNavigator({
+  screens = SCREENS,
+  home = HOME_SCREEN,
+  initial = home,
+  initialParams = {},
+} = {}) {
   if (!screens.includes(home)) {
     throw new Error(`Home screen "${home}" is not in the screen list`);
   }
@@ -13,16 +37,22 @@ export function createNavigator({ screens = SCREENS, home = HOME_SCREEN, initial
     throw new Error(`Initial screen "${initial}" is not in the screen list`);
   }
 
-  let current = initial;
+  let current = { screen: initial, params: cloneParams(initialParams) };
   let history = [];
   const listeners = new Set();
 
+  function cloneRoute(route) {
+    return { screen: route.screen, params: cloneParams(route.params) };
+  }
+
   function snapshot() {
     return {
-      screen: current,
-      history: [...history],
+      screen: current.screen,
+      params: cloneParams(current.params),
+      route: cloneRoute(current),
+      history: history.map(cloneRoute),
       canGoBack: history.length > 0,
-      canGoHome: current !== home,
+      canGoHome: current.screen !== home,
     };
   }
 
@@ -38,27 +68,34 @@ export function createNavigator({ screens = SCREENS, home = HOME_SCREEN, initial
       return home;
     },
     getScreen() {
-      return current;
+      return current.screen;
+    },
+    getParams() {
+      return cloneParams(current.params);
+    },
+    getRoute() {
+      return cloneRoute(current);
     },
     getHistory() {
-      return [...history];
+      return history.map(cloneRoute);
     },
     getState: snapshot,
     canGoBack() {
       return history.length > 0;
     },
     canGoHome() {
-      return current !== home;
+      return current.screen !== home;
     },
-    navigate(screen) {
+    navigate(screen, params = {}) {
       if (!screens.includes(screen)) {
         return false;
       }
-      if (screen === current) {
+      const nextParams = cloneParams(params);
+      if (screen === current.screen && sameParams(current.params, nextParams)) {
         return false;
       }
-      history.push(current);
-      current = screen;
+      history.push(cloneRoute(current));
+      current = { screen, params: nextParams };
       notify();
       return true;
     },
@@ -68,13 +105,13 @@ export function createNavigator({ screens = SCREENS, home = HOME_SCREEN, initial
       }
       current = history.pop();
       notify();
-      return current;
+      return current.screen;
     },
     goHome() {
-      if (current === home && history.length === 0) {
+      if (current.screen === home && history.length === 0) {
         return false;
       }
-      current = home;
+      current = { screen: home, params: {} };
       history = [];
       notify();
       return true;

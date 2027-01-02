@@ -1,10 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createNavigator, SCREENS, HOME_SCREEN } from '../www/js/navigation.js';
+import { createNavigator, SCREENS, TAB_SCREENS, HOME_SCREEN, TOPIC_SCREEN } from '../www/js/navigation.js';
+
+function historyScreens(nav) {
+  return nav.getHistory().map((route) => route.screen);
+}
 
 test('starts on Home with empty history', () => {
   const nav = createNavigator();
   assert.equal(nav.getScreen(), HOME_SCREEN);
+  assert.deepEqual(nav.getParams(), {});
   assert.deepEqual(nav.getHistory(), []);
   assert.equal(nav.canGoBack(), false);
   assert.equal(nav.canGoHome(), false);
@@ -14,7 +19,7 @@ test('navigate switches screen and records the previous one', () => {
   const nav = createNavigator();
   assert.equal(nav.navigate('explore'), true);
   assert.equal(nav.getScreen(), 'explore');
-  assert.deepEqual(nav.getHistory(), ['home']);
+  assert.deepEqual(historyScreens(nav), ['home']);
   assert.equal(nav.canGoBack(), true);
   assert.equal(nav.canGoHome(), true);
 });
@@ -32,7 +37,7 @@ test('back pops history in reverse order', () => {
   nav.navigate('explore');
   nav.navigate('search');
   nav.navigate('settings');
-  assert.deepEqual(nav.getHistory(), ['home', 'explore', 'search']);
+  assert.deepEqual(historyScreens(nav), ['home', 'explore', 'search']);
 
   assert.equal(nav.back(), 'search');
   assert.equal(nav.getScreen(), 'search');
@@ -48,7 +53,7 @@ test('visiting a screen again still records history so back retraces the path', 
   nav.navigate('explore');
   nav.navigate('home');
   assert.equal(nav.getScreen(), 'home');
-  assert.deepEqual(nav.getHistory(), ['home', 'explore']);
+  assert.deepEqual(historyScreens(nav), ['home', 'explore']);
 
   assert.equal(nav.back(), 'explore');
   assert.equal(nav.getScreen(), 'explore');
@@ -103,7 +108,48 @@ test('can start on a non-Home screen with no history', () => {
   assert.throws(() => createNavigator({ initial: 'missing' }));
 });
 
-test('SCREENS lists the five Phase 1 tabs', () => {
-  assert.deepEqual(SCREENS, ['home', 'explore', 'search', 'bookmarks', 'settings']);
+test('topic routes carry params and back returns to the topics list', () => {
+  const nav = createNavigator();
+  nav.navigate('explore');
+  assert.equal(nav.navigate(TOPIC_SCREEN, { slug: 'javascript', title: 'JavaScript' }), true);
+  assert.equal(nav.getScreen(), 'topic');
+  assert.deepEqual(nav.getParams(), { slug: 'javascript', title: 'JavaScript' });
+
+  assert.equal(nav.navigate(TOPIC_SCREEN, { slug: 'javascript', title: 'JavaScript' }), false);
+  assert.equal(nav.navigate(TOPIC_SCREEN, { slug: 'python', title: 'Python' }), true);
+  assert.deepEqual(historyScreens(nav), ['home', 'explore', 'topic']);
+  assert.deepEqual(nav.getHistory()[2].params, { slug: 'javascript', title: 'JavaScript' });
+
+  assert.equal(nav.back(), 'topic');
+  assert.deepEqual(nav.getParams(), { slug: 'javascript', title: 'JavaScript' });
+  assert.equal(nav.back(), 'explore');
+  assert.deepEqual(nav.getParams(), {});
+  assert.equal(nav.back(), 'home');
+});
+
+test('returned params are copies so callers cannot mutate navigator state', () => {
+  const nav = createNavigator();
+  nav.navigate('topic', { slug: 'css' });
+  const params = nav.getParams();
+  params.slug = 'changed';
+  assert.deepEqual(nav.getParams(), { slug: 'css' });
+  const state = nav.getState();
+  state.params.slug = 'mutated';
+  assert.deepEqual(nav.getParams(), { slug: 'css' });
+});
+
+test('goHome resets topic params and history', () => {
+  const nav = createNavigator();
+  nav.navigate('explore');
+  nav.navigate('topic', { slug: 'ai', title: 'AI' });
+  assert.equal(nav.goHome(), true);
+  assert.equal(nav.getScreen(), 'home');
+  assert.deepEqual(nav.getParams(), {});
+  assert.deepEqual(nav.getHistory(), []);
+});
+
+test('SCREENS includes the five tabs plus the topic sub-screen', () => {
+  assert.deepEqual(TAB_SCREENS, ['home', 'explore', 'search', 'bookmarks', 'settings']);
+  assert.deepEqual(SCREENS, ['home', 'explore', 'search', 'bookmarks', 'settings', 'topic']);
   assert.equal(HOME_SCREEN, 'home');
 });

@@ -10,9 +10,10 @@ major version). There is no frontend framework. The app package is
 ## Rules
 
 1. **Stay in the current phase.** DevStream is built in phases. Implement only what
-   belongs to the current phase (currently **Phase 1: Foundation**) and do not add
-   features from later phases. Phase 1 deliberately has no API calls, no database, no
-   article reader and no bookmarking.
+   belongs to the current phase (currently **Phase 2: API, data and feeds**) and do
+   not add features from later phases. Phase 2 has API calls, IndexedDB caching,
+   Home/Explore/Search feeds and topics, but no article reader, no sanitiser, no
+   comments UI, no bookmarking and no image storage.
 2. **No new dependencies without asking.** Do not add npm packages, Capacitor plugins,
    Gradle dependencies or other third-party code unless the user has explicitly agreed.
 3. **Never weaken the CSP or backup settings.** Keep the Content Security Policy in
@@ -32,7 +33,7 @@ major version). There is no frontend framework. The app package is
 
 - `www/` — web app shell: `index.html`, `css/app.css`, and ES modules in `js/`
   (`app.js`, `navigation.js`, `overlays.js`, `back.js`, `theme.js`, `storage.js`,
-  `theme-boot.js`).
+  `theme-boot.js`, `topics.js`, `api/`, `data/`, `services/`, `ui/`).
 - `tests/` — Node built-in test runner unit tests (`npm test`).
 - `android/` — Capacitor Android project (generated, then hardened).
 - `.github/workflows/android.yml` — CI: tests, debug APK build, artifact upload.

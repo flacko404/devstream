@@ -16,6 +16,9 @@
   --skeleton-shine: #f2f4f8;
   --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
   --overlay-backdrop: rgba(15, 18, 25, 0.5);
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+  --danger-border: #fecdca;
 
   --radius-sm: 8px;
   --radius-md: 14px;
@@ -40,6 +43,9 @@
   --skeleton-shine: #2b3040;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
   --overlay-backdrop: rgba(0, 0, 0, 0.65);
+  --danger: #ffb4ab;
+  --danger-soft: #3b1715;
+  --danger-border: #6b2420;
 }
 
 /* ------------------------------------------------------------------ Base */
@@ -215,6 +221,46 @@ button {
   letter-spacing: -0.02em;
 }
 
+/* ---------------------------------------------------------------- Banner */
+
+.banner {
+  position: sticky;
+  top: calc(var(--topbar-height) + env(safe-area-inset-top));
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.banner[data-tone="error"] {
+  background: var(--danger-soft);
+  border-bottom-color: var(--danger-border);
+  color: var(--danger);
+}
+
+.banner-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.banner-action {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
 .section-head {
   display: flex;
   align-items: center;
@@ -303,6 +349,69 @@ button {
   font-weight: 600;
 }
 
+.feed-note {
+  margin-top: -6px;
+}
+
+/* -------------------------------------------------------- Article cards */
+
+.article-card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.article-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--surface-2);
+}
+
+.article-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px 18px;
+}
+
+.article-title {
+  font-size: 1.05rem;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.article-byline {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.article-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.feed-footer {
+  display: flex;
+  justify-content: center;
+  min-height: 8px;
+}
+
+.feed-footer .muted {
+  padding: 8px 0;
+}
+
+.feed-footer .button {
+  min-width: 160px;
+}
+
 .skeleton {
   height: 11px;
   width: 100%;
@@ -320,6 +429,12 @@ button {
 
 .skeleton-short {
   width: 45%;
+}
+
+.skeleton-chip {
+  width: 64px;
+  height: 18px;
+  border-radius: 999px;
 }
 
 @keyframes shimmer {
@@ -354,10 +469,80 @@ button {
   font-weight: 600;
 }
 
+.topic-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.topic-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 14px 16px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.topic-item:active {
+  background: var(--surface-2);
+}
+
+.topic-name {
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.topic-slug {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.topic-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.topic-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.topic-heading h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.topic-head .icon-button:disabled {
+  opacity: 0.5;
+}
+
 /* ---------------------------------------------------------------- Search */
 
 .search-box {
   display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.search-box .search-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.search-submit {
+  min-height: 48px;
+  margin-top: 0;
+  flex: none;
 }
 
 .search-input {
@@ -450,6 +635,23 @@ button {
 
 .button:active {
   filter: brightness(0.95);
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.button-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.button-small {
+  min-height: 36px;
+  margin-top: 0;
+  padding: 0 14px;
+  font-size: 0.8125rem;
 }
 
 .detail-list {

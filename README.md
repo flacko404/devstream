@@ -4,29 +4,41 @@ DevStream is a free, open-source Android app for reading [DEV.to](https://dev.to
 It is built with plain HTML, CSS and vanilla JavaScript, wrapped for Android with
 Capacitor 8 and no frontend framework.
 
-> **Status: Phase 1 — Foundation.** This release contains the app shell, navigation,
-> themes and platform hardening only. Article feeds, search, the reader and bookmarking
-> arrive in later phases.
+> **Status: Phase 2 — API, data and feeds.** This release adds DEV.to feeds, topics
+> and search with a local article cache. The article reader, comments, bookmarks and
+> image storage arrive in later phases.
 
-## What's in Phase 1
+## What's in Phase 2
 
-- **App shell** with five tabs: Home, Explore, Search, Bookmarks and Settings, each
-  with placeholder content.
-- **Android back button** handled in this order:
-  1. close an open dialog or overlay,
-  2. go to the previous screen,
-  3. return to Home,
-  4. minimize the app.
-- **Light and dark themes.** Follows the system preference until the user picks a
-  theme; the choice is saved on the device.
-- **Restrictive Content Security Policy** in `www/index.html` — self-hosted scripts and
-  styles only, no inline scripts, no `unsafe-inline`/`unsafe-eval`.
-- **Android backup disabled** — `android:allowBackup="false"`,
-  `android:fullBackupContent="false"`, and data-extraction rules that exclude cloud
-  backup and device transfer.
-- **Unit tests** for the navigation, overlay and back-button logic and theme
-  persistence.
-- **CI** that runs the tests, builds a debug APK and uploads it as an artifact.
+- **Home feeds** — Popular (`GET /articles?top=7`) and Latest
+  (`GET /articles/latest`) with refresh, load-more pagination, article cards (cover
+  image where available, title, author, date, tags, reading time) and loading, empty,
+  error and offline states.
+- **Explore topics** — eight initial topics (`javascript`, `python`, `android`, `ai`,
+  `webdev`, `css`, `web3`, `cybersecurity`) with a topic article screen
+  (`GET /articles?tag={slug}`).
+- **Search** — `GET /articles/search` with defensive pagination: stops on an empty
+  page, a page that adds no new IDs, or 20 pages; deduplicates IDs; never assumes a
+  short page is the last. Falls back to searching locally cached articles offline.
+- **API client** — serial request queue with at least 500 ms between calls,
+  exponential backoff, at most 3 retries, no retries while offline, `Retry-After`
+  support where readable, friendly offline/rate-limit/error banner.
+- **IndexedDB** — database `devstream_db` version 1 with stores `articles`,
+  `saved_articles`, `bookmarks`, `images`, `reading_history` and `settings`;
+  `onupgradeneeded` migrations; `VersionError` handled without modifying the database
+  and asks the user to update the app.
+- **Temporary article cache** — the `articles` store holds at most 200 entries and
+  evicts least-recently-used entries; protected stores are never touched.
+- **Content Security Policy** updated per SPEC.md 8.3: `connect-src` allows
+  `https://dev.to`; `img-src` allows `https://media2.dev.to`, `https://dev.to`,
+  `blob:` and `data:`; scripts and styles remain self-hosted only.
+- **Earlier foundation retained** — five-tab app shell, Android back-button priority
+  (overlay → previous screen → Home → minimize), light/dark themes, and Android backup
+  exclusion (`allowBackup="false"`, data-extraction rules).
+- **Tests and CI** — Node tests cover the HTTP queue/backoff/retries, API endpoints,
+  data model, IndexedDB migrations and `VersionError`, LRU cache, feed and search
+  controllers (including `per_page` 2 and 5, empty pages, duplicates and the page cap),
+  and navigation. CI runs the tests, builds a debug APK and uploads it as an artifact.
 
 ## Tech stack
 
@@ -67,13 +79,18 @@ cd android
 │   ├── index.html                  # App shell, screens, CSP meta tag
 │   ├── css/app.css                 # Light/dark theme tokens and layout
 │   └── js/
-│       ├── app.js                  # DOM wiring, Capacitor App plugin integration
+│       ├── app.js                  # DOM wiring, feeds, search, Capacitor App plugin
 │       ├── navigation.js           # Screen navigator with history stack
 │       ├── overlays.js             # Dialog/overlay stack
 │       ├── back.js                 # Back-button priority logic
 │       ├── theme.js                # Theme manager (persisted choice)
 │       ├── storage.js              # Safe localStorage wrapper
-│       └── theme-boot.js           # Applies saved theme before first paint
+│       ├── theme-boot.js           # Applies saved theme before first paint
+│       ├── topics.js               # Initial Explore topics and tag slugs
+│       ├── api/                    # HTTP queue/retries and DEV.to provider
+│       ├── data/                   # Article model, IndexedDB schema, article cache
+│       ├── services/               # Feed, search and pagination controllers
+│       └── ui/                     # DOM rendering and formatting helpers
 ├── tests/                          # Unit tests (node --test)
 ├── android/                        # Capacitor Android project
 │   └── app/src/main/
@@ -86,10 +103,19 @@ cd android
 
 ## Architecture notes
 
-- **Navigation logic is pure and framework-free.** `navigation.js`, `overlays.js` and
-  `back.js` do not touch the DOM, so the back-button priority order is unit tested
-  directly. `app.js` only wires the DOM and the Capacitor `App` plugin
-  (`backButton` event and `minimizeApp()`).
+- **Navigation and data logic are pure and framework-free.** `navigation.js`,
+  `overlays.js`, `back.js`, `api/`, `data/` and `services/` do not touch the DOM, so
+  the back-button order, HTTP queue, cache and feed/search pagination are unit tested
+  directly. `app.js` wires the DOM, IndexedDB cache and Capacitor `App` plugin
+  (`backButton` event and `minimizeApp()`). `ui/` helpers only build DOM nodes with
+  `textContent` (no `innerHTML`).
+- **Data flow:** `UI → services → DEV.to provider → Forem API`. Network requests are
+  serialized through `api/http.js` and never run inside IndexedDB transactions. Cache
+  reads are unthrottled. `articles` is a temporary 200-entry LRU cache; the other
+  stores are reserved and untouched by cache cleanup.
+- **Content Security Policy:** allows only the exact hosts confirmed in real API
+  payloads (`https://dev.to` for API connections; `https://media2.dev.to` and
+  `https://dev.to` for images) and keeps `'unsafe-inline'`/`'unsafe-eval'` out.
 - **Theme choice** is stored under the `devstream.theme` key in `localStorage` and
   applied via `data-theme="light|dark"` on `<html>`. `theme-boot.js` applies it before
   first paint to avoid a flash of the wrong theme.

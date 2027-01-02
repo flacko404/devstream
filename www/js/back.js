@@ -18,7 +18,7 @@ export function resolveBack({ overlays, navigator }) {
   }
   if (navigator.canGoBack()) {
     const history = navigator.getHistory();
-    return { action: BACK_ACTIONS.GO_BACK, screen: history[history.length - 1] };
+    return { action: BACK_ACTIONS.GO_BACK, screen: history[history.length - 1].screen };
   }
   if (navigator.canGoHome()) {
     return { action: BACK_ACTIONS.GO_HOME, screen: navigator.getHome() };

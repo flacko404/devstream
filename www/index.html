@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://media2.dev.to https://dev.to; font-src 'self'; connect-src 'self' https://dev.to; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>DevStream</title>
   <link rel="stylesheet" href="css/app.css">
@@ -28,97 +28,69 @@
       </button>
     </header>
 
+    <div id="status-banner" class="banner" role="status" aria-live="polite" hidden>
+      <p id="status-banner-text" class="banner-text"></p>
+      <button id="status-banner-retry" class="banner-action" type="button" hidden>Retry</button>
+    </div>
+
     <main id="main" class="main" tabindex="-1">
       <section class="screen" data-screen="home" aria-labelledby="home-title">
-        <div class="hero">
-          <p class="eyebrow">Phase 1 · Foundation</p>
-          <h2 id="home-title">Welcome to DevStream</h2>
-          <p class="muted">A free, open-source Android app for reading DEV.to articles. The article feed arrives in a later phase.</p>
-        </div>
         <div class="section-head">
-          <h3>For you</h3>
-          <span class="badge">Placeholder</span>
+          <h2 id="home-title">Home</h2>
+          <button id="home-refresh" class="button button-secondary button-small" type="button">Refresh</button>
         </div>
-        <div class="card-list" aria-label="Placeholder feed">
-          <article class="card placeholder-card">
-            <div class="skeleton skeleton-title"></div>
-            <div class="skeleton"></div>
-            <div class="skeleton skeleton-short"></div>
-            <div class="card-meta">
-              <span class="chip">#javascript</span>
-              <span class="chip">#android</span>
-            </div>
-          </article>
-          <article class="card placeholder-card">
-            <div class="skeleton skeleton-title"></div>
-            <div class="skeleton"></div>
-            <div class="skeleton skeleton-short"></div>
-            <div class="card-meta">
-              <span class="chip">#webdev</span>
-              <span class="chip">#opensource</span>
-            </div>
-          </article>
-          <article class="card placeholder-card">
-            <div class="skeleton skeleton-title"></div>
-            <div class="skeleton"></div>
-            <div class="skeleton skeleton-short"></div>
-            <div class="card-meta">
-              <span class="chip">#career</span>
-              <span class="chip">#productivity</span>
-            </div>
-          </article>
+        <div class="segmented" role="group" aria-label="Home feed">
+          <button class="segment is-active" type="button" data-feed-tab="popular" aria-pressed="true">Popular</button>
+          <button class="segment" type="button" data-feed-tab="latest" aria-pressed="false">Latest</button>
         </div>
+        <p id="home-note" class="muted feed-note" hidden></p>
+        <div id="home-feed" class="card-list" aria-live="polite"></div>
+        <div id="home-footer" class="feed-footer"></div>
       </section>
 
       <section class="screen" data-screen="explore" aria-labelledby="explore-title" hidden>
         <div class="section-head">
           <h2 id="explore-title">Explore</h2>
-          <span class="badge">Placeholder</span>
         </div>
-        <p class="muted">Browse popular tags on DEV.to. Tag feeds are coming in a later phase.</p>
-        <div class="tag-grid" aria-label="Placeholder tags">
-          <span class="tag">#javascript</span>
-          <span class="tag">#typescript</span>
-          <span class="tag">#android</span>
-          <span class="tag">#kotlin</span>
-          <span class="tag">#webdev</span>
-          <span class="tag">#css</span>
-          <span class="tag">#opensource</span>
-          <span class="tag">#career</span>
-          <span class="tag">#ai</span>
-          <span class="tag">#productivity</span>
-          <span class="tag">#devops</span>
-          <span class="tag">#security</span>
+        <p class="muted">Pick a topic to browse recent DEV.to articles.</p>
+        <div id="topic-list" class="topic-list" aria-label="Topics"></div>
+      </section>
+
+      <section class="screen" data-screen="topic" aria-labelledby="topic-title" hidden>
+        <div class="topic-head">
+          <button id="topic-back" class="icon-button" type="button" aria-label="Back to topics">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <div class="topic-heading">
+            <p class="eyebrow">Topic</p>
+            <h2 id="topic-title">Topic</h2>
+          </div>
+          <button id="topic-refresh" class="icon-button" type="button" aria-label="Refresh topic">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M20 11a8 8 0 1 0-2.34 5.66"></path>
+              <path d="M20 4v7h-7"></path>
+            </svg>
+          </button>
         </div>
-        <div class="card-list" aria-label="Placeholder explore results">
-          <article class="card placeholder-card">
-            <div class="skeleton skeleton-title"></div>
-            <div class="skeleton"></div>
-            <div class="skeleton skeleton-short"></div>
-          </article>
-          <article class="card placeholder-card">
-            <div class="skeleton skeleton-title"></div>
-            <div class="skeleton"></div>
-            <div class="skeleton skeleton-short"></div>
-          </article>
-        </div>
+        <p id="topic-note" class="muted feed-note" hidden></p>
+        <div id="topic-feed" class="card-list" aria-live="polite"></div>
+        <div id="topic-footer" class="feed-footer"></div>
       </section>
 
       <section class="screen" data-screen="search" aria-labelledby="search-title" hidden>
         <div class="section-head">
           <h2 id="search-title">Search</h2>
-          <span class="badge">Placeholder</span>
         </div>
-        <div class="search-box">
+        <form id="search-form" class="search-box" role="search">
           <label class="visually-hidden" for="search-input">Search articles</label>
-          <input id="search-input" class="search-input" type="search" placeholder="Search DEV.to articles…" autocomplete="off" disabled aria-describedby="search-hint">
-        </div>
-        <p id="search-hint" class="muted">Search will be enabled when the DEV.to API is connected in a later phase.</p>
-        <div class="empty-state">
-          <span class="empty-icon" aria-hidden="true">⌕</span>
-          <p class="empty-title">Find articles by title or tag</p>
-          <p class="muted">Trending searches will appear here.</p>
-        </div>
+          <input id="search-input" class="search-input" type="search" placeholder="Search DEV.to articles…" autocomplete="off" enterkeyhint="search">
+          <button id="search-submit" class="button button-small search-submit" type="submit">Search</button>
+        </form>
+        <p id="search-note" class="muted feed-note" hidden></p>
+        <div id="search-results" class="card-list" aria-live="polite"></div>
+        <div id="search-footer" class="feed-footer"></div>
       </section>
 
       <section class="screen" data-screen="bookmarks" aria-labelledby="bookmarks-title" hidden>
@@ -129,7 +101,7 @@
         <div class="empty-state">
           <span class="empty-icon" aria-hidden="true">☆</span>
           <p class="empty-title">Nothing saved yet</p>
-          <p class="muted">Articles you bookmark will show up here. Bookmarking is not part of Phase 1.</p>
+          <p class="muted">Articles you bookmark will show up here. Bookmarking arrives in Phase 4.</p>
         </div>
       </section>
 
@@ -162,7 +134,7 @@
             </div>
             <div>
               <dt>Phase</dt>
-              <dd>1 · Foundation</dd>
+              <dd>2 · API &amp; feeds</dd>
             </div>
             <div>
               <dt>Package</dt>
@@ -216,9 +188,19 @@
     <div class="overlay-panel" role="document" tabindex="-1">
       <h2 id="about-title">About DevStream</h2>
       <p>DevStream is a free, open-source Android app for reading DEV.to articles, built with web technologies and Capacitor.</p>
-      <p class="muted">This is Phase 1 (Foundation): app shell, navigation, themes, and platform hardening. Article features arrive in later phases.</p>
+      <p class="muted">This is Phase 2 (API &amp; feeds): Home feeds, topic browsing and search using the public DEV.to API, with local caching.</p>
       <p class="muted">License: GNU General Public License v3.0</p>
       <button class="button" type="button" data-overlay-close>Close</button>
+    </div>
+  </div>
+
+  <div class="overlay" data-overlay="db-version" role="dialog" aria-modal="true" aria-labelledby="db-version-title" hidden>
+    <div class="overlay-backdrop" data-overlay-close></div>
+    <div class="overlay-panel" role="document" tabindex="-1">
+      <h2 id="db-version-title">Update DevStream</h2>
+      <p>Your saved DevStream data was created by a newer version of the app. Please update DevStream to keep using it.</p>
+      <p class="muted">Your existing data has not been changed.</p>
+      <button class="button" type="button" data-overlay-close>OK</button>
     </div>
   </div>
 
